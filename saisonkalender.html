@@ -1,0 +1,1001 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Saisonkalender</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Work+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap');
+
+:root {
+  --paper: #efe9d8;
+  --paper-raised: #f7f3e7;
+  --ink: #262319;
+  --ink-soft: #5c5644;
+  --moss: #3f5c3a;
+  --moss-soft: #dbe4d2;
+  --gold: #b8862f;
+  --gold-soft: #f1e2bd;
+  --plum: #7c3350;
+  --plum-soft: #ecd7de;
+  --line: #cfc6a8;
+  --shadow: rgba(38, 35, 25, 0.16);
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: 'Work Sans', sans-serif;
+  overscroll-behavior: none;
+}
+
+body {
+  padding: 0 0 64px;
+  min-height: 100vh;
+}
+
+.eyebrow {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--moss);
+  font-weight: 500;
+}
+
+header {
+  padding: 28px 22px 8px;
+  text-align: center;
+}
+
+h1.month-title {
+  font-family: 'Fraunces', serif;
+  font-weight: 600;
+  font-size: clamp(38px, 11vw, 56px);
+  margin: 6px 0 2px;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+
+.month-sub {
+  font-size: 14px;
+  color: var(--ink-soft);
+  margin-bottom: 6px;
+}
+
+/* --- Year wheel --- */
+.wheel-wrap {
+  display: flex;
+  justify-content: center;
+  padding: 18px 0 8px;
+}
+
+.wheel {
+  position: relative;
+  width: 240px;
+  height: 240px;
+}
+
+.wheel-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--paper-raised);
+  border: 1px solid var(--line);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.4);
+}
+
+.wheel-center {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: 132px; height: 132px;
+  border-radius: 50%;
+  background: var(--moss);
+  color: var(--paper-raised);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 8px;
+}
+
+.wheel-center .count {
+  font-family: 'Fraunces', serif;
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.wheel-center .label {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-top: 4px;
+  opacity: 0.85;
+}
+
+.month-dot {
+  position: absolute;
+  width: 40px;
+  height: 40px;
+  margin-left: -20px;
+  margin-top: -20px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: var(--ink-soft);
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease;
+}
+
+.month-dot:active { transform: scale(0.92); }
+
+.month-dot.current {
+  color: var(--gold);
+  font-weight: 700;
+}
+
+.month-dot.selected {
+  background: var(--moss);
+  color: var(--paper-raised);
+}
+
+.wheel-hint {
+  text-align: center;
+  font-size: 12px;
+  color: var(--ink-soft);
+  margin-top: 4px;
+}
+
+/* --- Produce grid --- */
+.section {
+  padding: 26px 18px 4px;
+}
+
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+h2 {
+  font-family: 'Fraunces', serif;
+  font-weight: 600;
+  font-size: 22px;
+  margin: 0;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+@media (min-width: 480px) {
+  .grid { grid-template-columns: repeat(3, 1fr); }
+}
+
+.card {
+  background: var(--paper-raised);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px 12px;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.card:active { transform: scale(0.97); }
+
+.card .emoji { font-size: 26px; line-height: 1; }
+
+.card .name {
+  font-family: 'Fraunces', serif;
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 1.15;
+}
+
+.badge {
+  align-self: flex-start;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 3px 7px;
+  border-radius: 4px;
+  font-weight: 500;
+}
+
+.badge.gemuese { background: var(--moss-soft); color: var(--moss); }
+.badge.obst { background: var(--plum-soft); color: var(--plum); }
+.badge.kraeuter { background: var(--gold-soft); color: var(--gold); }
+.badge.nuss { background: #e4ddcb; color: #6b5f3f; }
+
+.empty-note {
+  font-size: 14px;
+  color: var(--ink-soft);
+  padding: 12px 2px;
+}
+
+/* --- Recipe card --- */
+.recipe-card {
+  background: var(--ink);
+  color: var(--paper-raised);
+  border-radius: 14px;
+  padding: 22px 20px;
+  margin: 0 18px;
+}
+
+.recipe-card .eyebrow { color: var(--gold-soft); }
+
+.recipe-title {
+  font-family: 'Fraunces', serif;
+  font-weight: 600;
+  font-size: 26px;
+  margin: 6px 0 10px;
+  line-height: 1.1;
+}
+
+.recipe-desc {
+  font-size: 14px;
+  color: #d8d3c2;
+  margin-bottom: 14px;
+  line-height: 1.5;
+}
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.chip {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  background: rgba(241, 226, 189, 0.14);
+  color: var(--gold-soft);
+  padding: 4px 9px;
+  border-radius: 20px;
+}
+
+.recipe-toggle {
+  width: 100%;
+  background: var(--gold);
+  color: var(--ink);
+  border: none;
+  padding: 13px;
+  border-radius: 8px;
+  font-family: 'Work Sans', sans-serif;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.recipe-detail {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(255,255,255,0.15);
+  display: none;
+}
+
+.recipe-detail.open { display: block; }
+
+.recipe-detail h4 {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--gold-soft);
+  margin: 0 0 8px;
+}
+
+.recipe-detail ul, .recipe-detail ol {
+  margin: 0 0 16px;
+  padding-left: 20px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: #e9e5d6;
+}
+
+.recipe-detail ol { margin-bottom: 0; }
+
+/* --- Modal --- */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(38, 35, 25, 0.45);
+  display: none;
+  align-items: flex-end;
+  z-index: 50;
+}
+
+.modal-backdrop.open { display: flex; }
+
+.modal-sheet {
+  background: var(--paper-raised);
+  width: 100%;
+  max-height: 86vh;
+  overflow-y: auto;
+  border-radius: 20px 20px 0 0;
+  padding: 10px 22px 32px;
+  animation: slideUp 0.25s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-sheet { animation: none; }
+}
+
+@keyframes slideUp {
+  from { transform: translateY(24px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.modal-grip {
+  width: 40px; height: 4px;
+  background: var(--line);
+  border-radius: 2px;
+  margin: 8px auto 14px;
+}
+
+.modal-close {
+  position: sticky;
+  top: 0;
+  float: right;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  font-size: 16px;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.modal-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+.modal-head .emoji { font-size: 40px; }
+.modal-head .name { font-family: 'Fraunces', serif; font-size: 26px; font-weight: 600; }
+
+.season-bar {
+  display: flex;
+  gap: 3px;
+  margin: 14px 0 4px;
+}
+
+.season-bar .seg {
+  flex: 1;
+  height: 8px;
+  border-radius: 3px;
+  background: var(--line);
+}
+
+.season-bar .seg.on { background: var(--moss); }
+
+.season-labels {
+  display: flex;
+  justify-content: space-between;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 9px;
+  color: var(--ink-soft);
+  margin-bottom: 18px;
+}
+
+.modal-desc {
+  font-size: 15px;
+  line-height: 1.55;
+  margin-bottom: 20px;
+}
+
+.nutrient-list { display: flex; flex-direction: column; gap: 12px; }
+
+.nutrient {
+  border-left: 3px solid var(--moss);
+  padding-left: 12px;
+}
+
+.nutrient .n-name {
+  font-weight: 600;
+  font-size: 14.5px;
+}
+
+.nutrient .n-desc {
+  font-size: 13.5px;
+  color: var(--ink-soft);
+  margin-top: 2px;
+  line-height: 1.4;
+}
+
+footer {
+  text-align: center;
+  font-size: 11px;
+  color: var(--ink-soft);
+  padding: 30px 20px 0;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">Saisonkalender · Deutschland &amp; Europa</div>
+  <h1 class="month-title" id="monthTitle">–</h1>
+  <div class="month-sub" id="monthSub">wird geladen …</div>
+</header>
+
+<div class="wheel-wrap">
+  <div class="wheel" id="wheel">
+    <div class="wheel-ring"></div>
+    <div class="wheel-center">
+      <div class="count" id="wheelCount">0</div>
+      <div class="label">im Angebot</div>
+    </div>
+  </div>
+</div>
+<div class="wheel-hint">Tippe auf einen Monat, um ihn anzuzeigen</div>
+
+<section class="section">
+  <div class="section-head">
+    <h2 id="gridTitle">Diesen Monat Saison</h2>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div class="empty-note" id="emptyNote" style="display:none;">Für diesen Monat sind aktuell keine Einträge hinterlegt.</div>
+</section>
+
+<section class="section">
+  <h2 style="margin-bottom:12px;">Rezept der Woche</h2>
+  <div class="recipe-card" id="recipeCard"></div>
+</section>
+
+<footer>Saisonzeiten sind Richtwerte für den mitteleuropäischen Raum und können je nach Wetter und Region leicht abweichen.</footer>
+
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal-sheet" id="modalSheet"></div>
+</div>
+
+<script>
+const MONTH_NAMES = ["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
+const MONTH_ABBR = ["Jan","Feb","Mär","Apr","Mai","Jun","Jul","Aug","Sep","Okt","Nov","Dez"];
+
+// months: 1 = Januar ... 12 = Dezember
+const PRODUCE = [
+  { id:"spargel", name:"Spargel", cat:"gemuese", emoji:"🌱", months:[4,5,6],
+    desc:"Grüner und weißer Spargel prägen im Frühling für wenige Wochen die Küche – ein echtes Saison-Highlight mit kurzer Erntezeit.",
+    nutrients:[
+      {n:"Folsäure", d:"wichtig für die Zellteilung und -bildung, besonders relevant in der Schwangerschaft."},
+      {n:"Kalium", d:"unterstützt die Muskel- und Nervenfunktion sowie den Flüssigkeitshaushalt."},
+      {n:"Ballaststoffe", d:"fördern eine gesunde Verdauung und sorgen für ein langes Sättigungsgefühl."}
+    ]},
+  { id:"rhabarber", name:"Rhabarber", cat:"gemuese", emoji:"🌿", months:[4,5,6],
+    desc:"Botanisch ein Gemüse, wird Rhabarber wie Obst zubereitet – säuerlich-frisch, klassisch im Kompott oder Kuchen.",
+    nutrients:[
+      {n:"Vitamin C", d:"trägt zu einem normal funktionierenden Immunsystem bei."},
+      {n:"Kalzium", d:"wichtig für den Erhalt gesunder Knochen und Zähne."},
+      {n:"Ballaststoffe", d:"unterstützen die Verdauung."}
+    ]},
+  { id:"baerlauch", name:"Bärlauch", cat:"kraeuter", emoji:"🧄", months:[3,4,5],
+    desc:"Wildkraut mit intensivem Knoblaucharoma, das im Frühling kurz vor der Blüte gesammelt und verarbeitet wird.",
+    nutrients:[
+      {n:"Vitamin C", d:"unterstützt das Immunsystem."},
+      {n:"Schwefelverbindungen", d:"wie im Knoblauch enthalten, denen eine unterstützende Wirkung auf Herz und Kreislauf nachgesagt wird."},
+      {n:"Eisen", d:"trägt zur normalen Bildung von roten Blutkörperchen bei."}
+    ]},
+  { id:"radieschen", name:"Radieschen", cat:"gemuese", emoji:"🔴", months:[4,5,6,7,8,9,10],
+    desc:"Knackig-scharfe Knollen, die den ganzen Sommer über frisch aus dem Beet kommen.",
+    nutrients:[
+      {n:"Vitamin C", d:"unterstützt das Immunsystem und die Kollagenbildung."},
+      {n:"Senfölglykoside", d:"verantwortlich für die Schärfe, wirken natürlich antibakteriell."},
+      {n:"Wenig Kalorien", d:"machen Radieschen zu einem leichten, wasserreichen Snack."}
+    ]},
+  { id:"spinat", name:"Spinat", cat:"gemuese", emoji:"🥬", months:[3,4,5,9,10,11],
+    desc:"Zartes Blattgemüse mit zwei Erntefenstern im Jahr – im Frühling und Herbst besonders aromatisch.",
+    nutrients:[
+      {n:"Eisen", d:"wichtig für den Sauerstofftransport im Blut."},
+      {n:"Folsäure", d:"unterstützt die Zellteilung."},
+      {n:"Vitamin K", d:"trägt zu einer normalen Blutgerinnung bei."}
+    ]},
+  { id:"kopfsalat", name:"Kopfsalat", cat:"gemuese", emoji:"🥗", months:[5,6,7,8,9,10],
+    desc:"Milder Blattsalat, der von Frühsommer bis Herbst frisch verfügbar ist.",
+    nutrients:[
+      {n:"Folsäure", d:"unterstützt die Zellteilung."},
+      {n:"Wasser", d:"macht Kopfsalat besonders erfrischend und kalorienarm."},
+      {n:"Vitamin A-Vorstufen", d:"wichtig für die Sehkraft."}
+    ]},
+  { id:"erdbeeren", name:"Erdbeeren", cat:"obst", emoji:"🍓", months:[5,6,7],
+    desc:"Der Inbegriff des Frühsommers – süß, aromatisch und nur wenige Wochen wirklich reif vom Feld.",
+    nutrients:[
+      {n:"Vitamin C", d:"Erdbeeren enthalten mehr davon als manche Zitrusfrüchte, wichtig fürs Immunsystem."},
+      {n:"Folsäure", d:"unterstützt die Zellteilung."},
+      {n:"Antioxidantien", d:"wie Anthocyane, die Zellen vor oxidativem Stress schützen können."}
+    ]},
+  { id:"kirschen", name:"Kirschen", cat:"obst", emoji:"🍒", months:[6,7],
+    desc:"Süß oder sauer, immer kurz in Saison – der Sommer-Klassiker schlechthin.",
+    nutrients:[
+      {n:"Kalium", d:"unterstützt Muskel- und Nervenfunktion."},
+      {n:"Melatonin-Vorstufen", d:"denen ein unterstützender Effekt auf den Schlaf-Wach-Rhythmus nachgesagt wird."},
+      {n:"Vitamin C", d:"trägt zum Immunsystem bei."}
+    ]},
+  { id:"zucchini", name:"Zucchini", cat:"gemuese", emoji:"🟢", months:[6,7,8,9],
+    desc:"Vielseitiges Sommergemüse, das schnell wächst und mild im Geschmack ist.",
+    nutrients:[
+      {n:"Kalium", d:"wichtig für den Flüssigkeitshaushalt."},
+      {n:"Vitamin C", d:"unterstützt das Immunsystem."},
+      {n:"Wenig Kalorien", d:"bei hohem Wassergehalt, ideal für leichte Gerichte."}
+    ]},
+  { id:"erbsen", name:"Erbsen", cat:"gemuese", emoji:"🫛", months:[6,7,8],
+    desc:"Süß und knackig direkt aus der Schote – im Hochsommer am aromatischsten.",
+    nutrients:[
+      {n:"Pflanzliches Eiweiß", d:"trägt zum Erhalt der Muskelmasse bei."},
+      {n:"Ballaststoffe", d:"fördern eine gesunde Verdauung."},
+      {n:"Vitamin K", d:"wichtig für die Blutgerinnung."}
+    ]},
+  { id:"heidelbeeren", name:"Heidelbeeren", cat:"obst", emoji:"🫐", months:[6,7,8,9],
+    desc:"Kleine blaue Beeren mit großem Aroma, wild oder kultiviert im Sommer geerntet.",
+    nutrients:[
+      {n:"Anthocyane", d:"färben die Beeren blau und wirken als Antioxidantien."},
+      {n:"Vitamin C", d:"unterstützt das Immunsystem."},
+      {n:"Ballaststoffe", d:"fördern die Verdauung."}
+    ]},
+  { id:"johannisbeeren", name:"Johannisbeeren", cat:"obst", emoji:"🔴", months:[6,7,8],
+    desc:"Rote, schwarze oder weiße Beeren mit angenehmer Säure, ideal für Saft, Gelee oder Kuchen.",
+    nutrients:[
+      {n:"Vitamin C", d:"schwarze Johannisbeeren zählen zu den Vitamin-C-reichsten heimischen Früchten."},
+      {n:"Kalium", d:"unterstützt die Muskelfunktion."},
+      {n:"Antioxidantien", d:"schützen Zellen vor oxidativem Stress."}
+    ]},
+  { id:"himbeeren", name:"Himbeeren", cat:"obst", emoji:"🍇", months:[6,7,8,9],
+    desc:"Zart, süß-säuerlich und empfindlich – am besten frisch direkt vom Strauch genossen.",
+    nutrients:[
+      {n:"Ballaststoffe", d:"Himbeeren gehören zu den ballaststoffreichsten Beeren, gut für die Verdauung."},
+      {n:"Vitamin C", d:"trägt zum Immunsystem bei."},
+      {n:"Mangan", d:"unterstützt den normalen Energiestoffwechsel."}
+    ]},
+  { id:"tomaten", name:"Tomaten", cat:"gemuese", emoji:"🍅", months:[6,7,8,9,10],
+    desc:"Vom Freiland gereift schmecken Tomaten im Sommer am intensivsten.",
+    nutrients:[
+      {n:"Lycopin", d:"der rote Farbstoff wirkt als Antioxidans und wird durchs Erhitzen sogar besser verfügbar."},
+      {n:"Vitamin C", d:"unterstützt das Immunsystem."},
+      {n:"Kalium", d:"wichtig für den Blutdruck und die Muskelfunktion."}
+    ]},
+  { id:"gurken", name:"Gurken", cat:"gemuese", emoji:"🥒", months:[5,6,7,8,9],
+    desc:"Erfrischend und wasserreich – der klassische Sommersalat-Begleiter aus dem Freiland.",
+    nutrients:[
+      {n:"Wasser", d:"Gurken bestehen zu über 95 % aus Wasser und tragen zur Flüssigkeitszufuhr bei."},
+      {n:"Kalium", d:"unterstützt den Elektrolythaushalt."},
+      {n:"Vitamin K", d:"wichtig für die Blutgerinnung."}
+    ]},
+  { id:"aubergine", name:"Aubergine", cat:"gemuese", emoji:"🍆", months:[7,8,9],
+    desc:"Mediterranes Sommergemüse mit cremiger Textur, sobald es gegart wird.",
+    nutrients:[
+      {n:"Ballaststoffe", d:"fördern eine gesunde Verdauung."},
+      {n:"Anthocyane", d:"in der Schale enthalten, wirken antioxidativ."},
+      {n:"Kalium", d:"unterstützt die Muskel- und Nervenfunktion."}
+    ]},
+  { id:"paprika", name:"Paprika", cat:"gemuese", emoji:"🫑", months:[7,8,9,10],
+    desc:"Süß-fruchtig und knackig, im Spätsommer am günstigsten und aromatischsten.",
+    nutrients:[
+      {n:"Vitamin C", d:"rote Paprika enthält besonders viel davon – mehr als Zitrusfrüchte."},
+      {n:"Provitamin A", d:"wichtig für die Sehkraft und die Haut."},
+      {n:"Antioxidantien", d:"schützen die Zellen vor oxidativem Stress."}
+    ]},
+  { id:"bohnen", name:"Grüne Bohnen", cat:"gemuese", emoji:"🫘", months:[7,8,9],
+    desc:"Knackige Hülsenfrüchte, die im Hochsommer Saison haben und vielseitig einsetzbar sind.",
+    nutrients:[
+      {n:"Pflanzliches Eiweiß", d:"trägt zum Muskelerhalt bei."},
+      {n:"Ballaststoffe", d:"fördern die Verdauung."},
+      {n:"Folsäure", d:"unterstützt die Zellteilung."}
+    ]},
+  { id:"mais", name:"Zuckermais", cat:"gemuese", emoji:"🌽", months:[8,9,10],
+    desc:"Süß und knackig, wenn er frisch vom Feld kommt – im Spätsommer am besten.",
+    nutrients:[
+      {n:"Ballaststoffe", d:"fördern eine gesunde Verdauung."},
+      {n:"B-Vitamine", d:"tragen zu einem normalen Energiestoffwechsel bei."},
+      {n:"Lutein", d:"ein Pflanzenstoff, der für die Augengesundheit relevant ist."}
+    ]},
+  { id:"pflaumen", name:"Pflaumen &amp; Zwetschgen", cat:"obst", emoji:"🟣", months:[8,9,10],
+    desc:"Saftig-süß im Spätsommer, klassisch für Kuchen und Kompott.",
+    nutrients:[
+      {n:"Ballaststoffe", d:"tragen zu einer normalen Verdauung bei."},
+      {n:"Kalium", d:"unterstützt die Muskel- und Nervenfunktion."},
+      {n:"Vitamin C", d:"unterstützt das Immunsystem."}
+    ]},
+  { id:"birnen", name:"Birnen", cat:"obst", emoji:"🍐", months:[9,10],
+    desc:"Süß und saftig, wenn sie im frühen Herbst reifen – ideal roh oder gedünstet.",
+    nutrients:[
+      {n:"Ballaststoffe", d:"besonders in der Schale enthalten, fördern die Verdauung."},
+      {n:"Kalium", d:"unterstützt den Flüssigkeitshaushalt."},
+      {n:"Vitamin C", d:"trägt zum Immunsystem bei."}
+    ]},
+  { id:"aepfel", name:"Äpfel", cat:"obst", emoji:"🍎", months:[9,10,11],
+    desc:"Der deutsche Obst-Klassiker – im Herbst geerntet und dank Lagerung oft monatelang verfügbar.",
+    nutrients:[
+      {n:"Ballaststoffe", d:"besonders Pektin, das die Verdauung unterstützt."},
+      {n:"Vitamin C", d:"unterstützt das Immunsystem."},
+      {n:"Polyphenole", d:"wirken als Antioxidantien, viele davon stecken in der Schale."}
+    ]},
+  { id:"brombeeren", name:"Brombeeren", cat:"obst", emoji:"🟣", months:[8,9],
+    desc:"Wild oder kultiviert, süß-säuerlich und im Spätsommer reif.",
+    nutrients:[
+      {n:"Ballaststoffe", d:"fördern eine gesunde Verdauung."},
+      {n:"Vitamin C", d:"unterstützt das Immunsystem."},
+      {n:"Anthocyane", d:"verantwortlich für die dunkle Farbe, wirken antioxidativ."}
+    ]},
+  { id:"weintrauben", name:"Weintrauben", cat:"obst", emoji:"🍇", months:[9,10],
+    desc:"Süß und saftig zur Lese-Zeit im Frühherbst.",
+    nutrients:[
+      {n:"Kalium", d:"unterstützt die Muskel- und Nervenfunktion."},
+      {n:"Polyphenole", d:"besonders in dunklen Trauben enthalten, wirken antioxidativ."},
+      {n:"Vitamin K", d:"wichtig für die Blutgerinnung."}
+    ]},
+  { id:"kuerbis", name:"Kürbis", cat:"gemuese", emoji:"🎃", months:[9,10,11],
+    desc:"Herbstliches Erntesymbol – ob Hokkaido oder Butternut, vielseitig in Suppen und Ofengerichten.",
+    nutrients:[
+      {n:"Betacarotin", d:"Vorstufe von Vitamin A, wichtig für Sehkraft und Haut."},
+      {n:"Kalium", d:"unterstützt den Blutdruck."},
+      {n:"Ballaststoffe", d:"fördern die Verdauung."}
+    ]},
+  { id:"rotebete", name:"Rote Bete", cat:"gemuese", emoji:"🟣", months:[6,7,8,9,10,11],
+    desc:"Erdig-süß im Geschmack, roh, gekocht oder eingelegt vielseitig verwendbar.",
+    nutrients:[
+      {n:"Folsäure", d:"unterstützt die Zellteilung."},
+      {n:"Nitrat", d:"natürlich enthalten, kann zur Weitung der Blutgefäße beitragen."},
+      {n:"Kalium", d:"unterstützt die Muskel- und Nervenfunktion."}
+    ]},
+  { id:"karotten", name:"Karotten", cat:"gemuese", emoji:"🥕", months:[6,7,8,9,10,11],
+    desc:"Ganzjährig erhältlich, aber von Sommer bis Spätherbst am frischesten aus heimischem Anbau.",
+    nutrients:[
+      {n:"Betacarotin", d:"Vorstufe von Vitamin A, wichtig für die Sehkraft."},
+      {n:"Ballaststoffe", d:"fördern die Verdauung."},
+      {n:"Kalium", d:"unterstützt die Muskel- und Nervenfunktion."}
+    ]},
+  { id:"lauch", name:"Lauch (Porree)", cat:"gemuese", emoji:"🌿", months:[9,10,11,12,1,2,3],
+    desc:"Winterhartes Gemüse, das von Herbst bis Frühjahr frisch geerntet werden kann.",
+    nutrients:[
+      {n:"Vitamin K", d:"wichtig für die Blutgerinnung."},
+      {n:"Schwefelverbindungen", d:"ähnlich wie bei Zwiebeln, mit antibakteriellen Eigenschaften."},
+      {n:"Ballaststoffe", d:"unterstützen die Verdauung."}
+    ]},
+  { id:"rosenkohl", name:"Rosenkohl", cat:"gemuese", emoji:"🥬", months:[10,11,12,1,2],
+    desc:"Wird traditionell erst nach dem ersten Frost geerntet – dann besonders mild im Geschmack.",
+    nutrients:[
+      {n:"Vitamin C", d:"Rosenkohl enthält mehr davon als viele Zitrusfrüchte."},
+      {n:"Vitamin K", d:"wichtig für die Blutgerinnung."},
+      {n:"Ballaststoffe", d:"fördern die Verdauung."}
+    ]},
+  { id:"gruenkohl", name:"Grünkohl", cat:"gemuese", emoji:"🥬", months:[10,11,12,1,2,3],
+    desc:"Winter-Klassiker, der nach Frost milder und süßer schmeckt.",
+    nutrients:[
+      {n:"Vitamin K", d:"Grünkohl zählt zu den Vitamin-K-reichsten Gemüsesorten."},
+      {n:"Vitamin C", d:"unterstützt das Immunsystem."},
+      {n:"Kalzium", d:"trägt zum Erhalt gesunder Knochen bei."}
+    ]},
+  { id:"wirsing", name:"Wirsing", cat:"gemuese", emoji:"🥬", months:[10,11,12,1,2,3],
+    desc:"Milder Kohl mit krausen Blättern, der den ganzen Winter über verfügbar ist.",
+    nutrients:[
+      {n:"Vitamin C", d:"unterstützt das Immunsystem."},
+      {n:"Ballaststoffe", d:"fördern eine gesunde Verdauung."},
+      {n:"Folsäure", d:"unterstützt die Zellteilung."}
+    ]},
+  { id:"rotkohl", name:"Rotkohl", cat:"gemuese", emoji:"🟣", months:[9,10,11,12,1,2],
+    desc:"Lagerfähiger Kohl, der im Winter oft mit Apfel geschmort wird.",
+    nutrients:[
+      {n:"Anthocyane", d:"verantwortlich für die violette Farbe, wirken als Antioxidantien."},
+      {n:"Vitamin C", d:"unterstützt das Immunsystem."},
+      {n:"Ballaststoffe", d:"fördern die Verdauung."}
+    ]},
+  { id:"steckruebe", name:"Steckrübe", cat:"gemuese", emoji:"🥔", months:[10,11,12,1,2,3],
+    desc:"Deftiges Wurzelgemüse, klassisch im Winter für Eintöpfe.",
+    nutrients:[
+      {n:"Vitamin C", d:"unterstützt das Immunsystem."},
+      {n:"Ballaststoffe", d:"fördern die Verdauung."},
+      {n:"Kalium", d:"unterstützt die Muskel- und Nervenfunktion."}
+    ]},
+  { id:"chicoree", name:"Chicorée", cat:"gemuese", emoji:"🥬", months:[10,11,12,1,2,3],
+    desc:"Leicht bitteres Wintergemüse, das im Dunkeln getrieben wird und daher blass bleibt.",
+    nutrients:[
+      {n:"Ballaststoffe", d:"fördern die Verdauung, insbesondere Inulin."},
+      {n:"Folsäure", d:"unterstützt die Zellteilung."},
+      {n:"Kalium", d:"unterstützt die Muskel- und Nervenfunktion."}
+    ]},
+  { id:"feldsalat", name:"Feldsalat", cat:"gemuese", emoji:"🥗", months:[10,11,12,1,2,3],
+    desc:"Winterhartes Blattgemüse mit nussigem Aroma, oft auch \"Rapunzel\" genannt.",
+    nutrients:[
+      {n:"Vitamin C", d:"Feldsalat enthält für ein Blattgemüse überdurchschnittlich viel davon."},
+      {n:"Eisen", d:"trägt zur normalen Blutbildung bei."},
+      {n:"Folsäure", d:"unterstützt die Zellteilung."}
+    ]},
+  { id:"pastinaken", name:"Pastinaken", cat:"gemuese", emoji:"🥕", months:[10,11,12,1,2,3],
+    desc:"Süßlich-nussiges Wurzelgemüse, das nach dem ersten Frost besonders aromatisch wird.",
+    nutrients:[
+      {n:"Ballaststoffe", d:"fördern die Verdauung."},
+      {n:"Vitamin C", d:"unterstützt das Immunsystem."},
+      {n:"Kalium", d:"unterstützt die Muskel- und Nervenfunktion."}
+    ]},
+  { id:"sellerie", name:"Knollensellerie", cat:"gemuese", emoji:"🥔", months:[10,11,12,1,2],
+    desc:"Würziges Wurzelgemüse, das im Winter die Basis für Suppen und Eintöpfe bildet.",
+    nutrients:[
+      {n:"Vitamin K", d:"wichtig für die Blutgerinnung."},
+      {n:"Kalium", d:"unterstützt den Blutdruck."},
+      {n:"Ballaststoffe", d:"fördern die Verdauung."}
+    ]},
+  { id:"walnuesse", name:"Walnüsse", cat:"nuss", emoji:"🌰", months:[9,10,11],
+    desc:"Im Frühherbst frisch geerntet, danach getrocknet oft monatelang haltbar.",
+    nutrients:[
+      {n:"Omega-3-Fettsäuren", d:"pflanzliche Fettsäuren, die zur Herzgesundheit beitragen können."},
+      {n:"Magnesium", d:"unterstützt die normale Muskel- und Nervenfunktion."},
+      {n:"Pflanzliches Eiweiß", d:"trägt zum Erhalt der Muskelmasse bei."}
+    ]},
+  { id:"zwiebeln", name:"Zwiebeln", cat:"gemuese", emoji:"🧅", months:[7,8,9,10],
+    desc:"Frisch geerntet im Spätsommer, danach lange lagerfähig und ganzjährig ein Küchenbasis.",
+    nutrients:[
+      {n:"Schwefelverbindungen", d:"denen antibakterielle Eigenschaften nachgesagt werden."},
+      {n:"Vitamin C", d:"unterstützt das Immunsystem."},
+      {n:"Ballaststoffe", d:"insbesondere Inulin, gut für die Darmflora."}
+    ]},
+];
+
+const RECIPES = [
+  { id:"spargelrisotto", name:"Spargelrisotto mit Frühlingskräutern", months:[4,5,6],
+    ingredients:["Spargel","Bärlauch","Zwiebeln"],
+    desc:"Cremiges Risotto, das die kurze Spargelsaison im Frühling perfekt einfängt.",
+    zutaten:["500 g grüner oder weißer Spargel","1 Zwiebel","250 g Risottoreis","1 l Gemüsebrühe","Eine Handvoll Bärlauch, fein geschnitten","Parmesan nach Geschmack"],
+    schritte:["Spargel schälen (bei weißem Spargel) und in Stücke schneiden.","Zwiebel fein würfeln und glasig andünsten, Reis zugeben und kurz mitrösten.","Nach und nach heiße Brühe angießen und unter Rühren einkochen lassen.","Spargelstücke in den letzten 10 Minuten mitgaren.","Zum Schluss Bärlauch und Parmesan unterheben, abschmecken."]},
+  { id:"rhabarberkompott", name:"Rhabarberkompott mit Vanille", months:[4,5,6],
+    ingredients:["Rhabarber"],
+    desc:"Schnelles, säuerlich-süßes Kompott, klassisch zu Grießbrei oder Joghurt.",
+    zutaten:["500 g Rhabarber","3 EL Zucker","1 Vanilleschote","2 EL Wasser"],
+    schritte:["Rhabarber waschen, putzen und in Stücke schneiden.","Mit Zucker, Vanillemark und Wasser in einen Topf geben.","Bei mittlerer Hitze 8–10 Minuten weich köcheln lassen.","Abkühlen lassen und nach Geschmack süßen."]},
+  { id:"erdbeersalat", name:"Erdbeer-Basilikum-Salat", months:[5,6,7],
+    ingredients:["Erdbeeren"],
+    desc:"Erfrischender Sommersalat, der die Süße der Erdbeeren mit würzigem Basilikum kombiniert.",
+    zutaten:["400 g Erdbeeren","Eine Handvoll frisches Basilikum","1 EL Balsamico","1 TL Honig","Etwas Pfeffer"],
+    schritte:["Erdbeeren waschen, putzen und vierteln.","Basilikumblätter grob zupfen.","Balsamico mit Honig verrühren, über die Erdbeeren geben.","Mit Basilikum und etwas Pfeffer bestreuen und servieren."]},
+  { id:"kirschclafoutis", name:"Kirsch-Clafoutis", months:[6,7],
+    ingredients:["Kirschen"],
+    desc:"Französischer Auflauf-Kuchen, der reife Kirschen in einem lockeren Eierteig bettet.",
+    zutaten:["500 g Kirschen, entsteint","3 Eier","80 g Zucker","60 g Mehl","250 ml Milch","1 Prise Salz"],
+    schritte:["Ofen auf 180 °C vorheizen, Kirschen in eine gefettete Form geben.","Eier mit Zucker schaumig schlagen, Mehl und Salz unterrühren.","Milch nach und nach einrühren, bis ein glatter Teig entsteht.","Teig über die Kirschen gießen und 35–40 Minuten backen, bis er goldbraun ist."]},
+  { id:"panzanella", name:"Sommerliche Tomaten-Panzanella", months:[6,7,8,9],
+    ingredients:["Tomaten","Gurken","Zwiebeln"],
+    desc:"Italienischer Brotsalat, der reife Sommertomaten in den Mittelpunkt stellt.",
+    zutaten:["6 reife Tomaten","1 Gurke","1/2 rote Zwiebel","200 g altbackenes Brot","3 EL Olivenöl","1 EL Rotweinessig","Basilikum"],
+    schritte:["Brot in Würfel schneiden und knusprig anrösten.","Tomaten und Gurke grob würfeln, Zwiebel fein schneiden.","Alles mit Olivenöl und Essig vermengen.","Brotwürfel kurz vor dem Servieren untermischen, mit Basilikum garnieren."]},
+  { id:"zucchinipuffer", name:"Gefüllte Zucchini mit Feta", months:[6,7,8,9],
+    ingredients:["Zucchini","Paprika","Tomaten"],
+    desc:"Sommergemüse aus dem Ofen, herzhaft gefüllt mit Feta und Kräutern.",
+    zutaten:["2 große Zucchini","150 g Feta","1 Paprika, gewürfelt","1 Tomate, gewürfelt","Oregano","Olivenöl"],
+    schritte:["Zucchini halbieren, Kerngehäuse aushöhlen und das Fruchtfleisch klein würfeln.","Fruchtfleisch mit Paprika, Tomate und zerbröckeltem Feta mischen, würzen.","Zucchinihälften mit der Füllung befüllen.","Bei 200 °C ca. 25 Minuten backen, bis die Zucchini weich ist."]},
+  { id:"pflaumenkuchen", name:"Pflaumen-Streuselkuchen", months:[8,9,10],
+    ingredients:["Pflaumen &amp; Zwetschgen"],
+    desc:"Klassischer Blechkuchen, der die Süße reifer Pflaumen mit knusprigen Streuseln verbindet.",
+    zutaten:["1 kg Pflaumen, entsteint","200 g Mehl (Teig)","100 g Butter (Teig)","100 g Zucker (Teig)","200 g Mehl (Streusel)","150 g Butter (Streusel)","100 g Zucker (Streusel)"],
+    schritte:["Aus Mehl, Butter und Zucker einen Mürbeteig kneten, in eine Form drücken.","Pflaumenhälften darauf verteilen.","Für die Streusel Mehl, Butter und Zucker verkneten und krümelig darüberstreuen.","Bei 180 °C ca. 35–40 Minuten backen."]},
+  { id:"birnensalat", name:"Birnen-Walnuss-Salat mit Rote Bete", months:[9,10],
+    ingredients:["Birnen","Walnüsse","Rote Bete"],
+    desc:"Herbstlicher Salat mit süßen Birnen, erdiger Roter Bete und knackigen Walnüssen.",
+    zutaten:["2 Birnen","2 vorgekochte Rote Bete","Eine Handvoll Walnüsse","Feldsalat oder Rucola","2 EL Olivenöl","1 EL Zitronensaft"],
+    schritte:["Birnen und Rote Bete in dünne Scheiben schneiden.","Walnüsse grob hacken.","Salat auf Tellern anrichten, Birnen und Rote Bete darauf verteilen.","Mit Walnüssen bestreuen und Olivenöl-Zitronen-Dressing beträufeln."]},
+  { id:"kuerbissuppe", name:"Kürbissuppe mit Ingwer", months:[9,10,11],
+    ingredients:["Kürbis","Zwiebeln"],
+    desc:"Wärmende Herbstsuppe mit feiner Schärfe durch frischen Ingwer.",
+    zutaten:["1 Hokkaido-Kürbis","1 Zwiebel","2 cm frischer Ingwer","800 ml Gemüsebrühe","100 ml Kokosmilch"],
+    schritte:["Kürbis entkernen und würfeln (Hokkaido kann mit Schale verwendet werden).","Zwiebel und Ingwer fein würfeln und andünsten.","Kürbis zugeben, mit Brühe ablöschen und 20 Minuten weich köcheln.","Pürieren, Kokosmilch einrühren und abschmecken."]},
+  { id:"rotkohlpfanne", name:"Rotkohl-Apfel-Pfanne", months:[10,11,12,1],
+    ingredients:["Rotkohl","Äpfel","Zwiebeln"],
+    desc:"Schnelle Variante des Klassikers, in der Pfanne statt stundenlang geschmort.",
+    zutaten:["1/2 Kopf Rotkohl, fein geschnitten","2 Äpfel, gewürfelt","1 Zwiebel","2 EL Apfelessig","1 EL Zucker","Etwas Butter"],
+    schritte:["Zwiebel in Butter andünsten.","Rotkohl zugeben und einige Minuten mitbraten.","Äpfel, Essig und Zucker zugeben, zugedeckt 15–20 Minuten schmoren.","Mit Salz und Pfeffer abschmecken."]},
+  { id:"gruenkohleintopf", name:"Grünkohl-Eintopf", months:[11,12,1,2],
+    ingredients:["Grünkohl","Zwiebeln","Karotten"],
+    desc:"Herzhafter Wintereintopf, der Grünkohl nach dem ersten Frost besonders mild macht.",
+    zutaten:["500 g Grünkohl, geputzt","1 Zwiebel","2 Karotten","2 Kartoffeln","1 l Gemüsebrühe"],
+    schritte:["Zwiebel würfeln und andünsten.","Karotten und Kartoffeln würfeln, zugeben und kurz mitbraten.","Mit Brühe auffüllen und 15 Minuten köcheln.","Grünkohl grob schneiden, zugeben und weitere 15 Minuten garen."]},
+  { id:"pastinakenstampf", name:"Pastinaken-Kartoffel-Stampf", months:[11,12,1,2,3],
+    ingredients:["Pastinaken"],
+    desc:"Cremige Beilage mit der natürlichen Süße der Pastinake.",
+    zutaten:["500 g Pastinaken","500 g Kartoffeln","50 g Butter","Etwas Milch","Muskat"],
+    schritte:["Pastinaken und Kartoffeln schälen, würfeln und weich kochen.","Abgießen und gut ausdampfen lassen.","Mit Butter und etwas Milch stampfen, bis die Konsistenz cremig ist.","Mit Muskat, Salz und Pfeffer abschmecken."]},
+  { id:"rosenkohlpfanne", name:"Rosenkohl-Maronen-Pfanne", months:[11,12,1,2],
+    ingredients:["Rosenkohl"],
+    desc:"Winterliche Pfanne, in der die leichte Bitterkeit des Rosenkohls durch süße Maronen ausgeglichen wird.",
+    zutaten:["500 g Rosenkohl, halbiert","200 g vorgegarte Maronen","1 Zwiebel","2 EL Butter"],
+    schritte:["Rosenkohl in Salzwasser 5 Minuten vorkochen, abgießen.","Zwiebel in Butter andünsten.","Rosenkohl zugeben und goldbraun anbraten.","Maronen zugeben, kurz mitbraten und würzen."]},
+  { id:"feldsalatpilze", name:"Feldsalat mit gebratenen Pilzen &amp; Walnüssen", months:[10,11,12,1,2,3],
+    ingredients:["Feldsalat","Walnüsse"],
+    desc:"Winterlicher Salat mit warmen Pilzen als Kontrast zum knackigen Feldsalat.",
+    zutaten:["150 g Feldsalat","250 g Champignons","Eine Handvoll Walnüsse","2 EL Olivenöl","1 EL Balsamico"],
+    schritte:["Pilze in Scheiben schneiden und in Olivenöl scharf anbraten.","Feldsalat waschen und auf Tellern anrichten.","Warme Pilze darauf verteilen, mit Walnüssen bestreuen.","Mit Balsamico beträufeln und sofort servieren."]},
+  { id:"lauchsuppe", name:"Lauch-Kartoffel-Suppe", months:[12,1,2,3],
+    ingredients:["Lauch (Porree)"],
+    desc:"Cremige Wintersuppe, die mit wenigen Zutaten viel Geschmack bringt.",
+    zutaten:["3 Stangen Lauch","3 Kartoffeln","1 Zwiebel","800 ml Gemüsebrühe","100 ml Sahne"],
+    schritte:["Lauch und Zwiebel in Ringe schneiden und andünsten.","Kartoffeln würfeln, zugeben und mit Brühe auffüllen.","20 Minuten köcheln, bis alles weich ist.","Pürieren, Sahne einrühren und abschmecken."]},
+  { id:"chicoreesalat", name:"Chicorée-Orangen-Salat", months:[11,12,1,2,3],
+    ingredients:["Chicorée"],
+    desc:"Winterlicher Salat, bei dem die Bitterkeit des Chicorées auf die Süße der Orange trifft.",
+    zutaten:["3 Chicorée","2 Orangen","Eine Handvoll Walnüsse","2 EL Olivenöl","1 TL Honig"],
+    schritte:["Chicorée in Streifen schneiden, Orangen filetieren.","Beides in einer Schüssel vermengen.","Olivenöl mit Honig verrühren und über den Salat geben.","Mit Walnüssen bestreuen."]},
+  { id:"baerlauchpesto", name:"Bärlauchpesto", months:[3,4,5],
+    ingredients:["Bärlauch"],
+    desc:"Schnelles Frühlings-Pesto, das den intensiven Geschmack des Bärlauchs einfängt.",
+    zutaten:["2 Handvoll Bärlauch","50 g Parmesan","50 g Pinienkerne oder Walnüsse","150 ml Olivenöl","Etwas Zitronensaft"],
+    schritte:["Bärlauch waschen und trocken tupfen.","Alle Zutaten im Mixer fein pürieren.","Mit Salz und Zitronensaft abschmecken.","In ein sauberes Glas füllen, mit Öl bedeckt hält es sich einige Tage."]},
+  { id:"spinatrisotto", name:"Spinat-Risotto", months:[3,4,5,9,10,11],
+    ingredients:["Spinat","Zwiebeln"],
+    desc:"Cremiges Risotto in sattem Grün, passend zu den zwei Spinat-Saisons im Jahr.",
+    zutaten:["300 g frischer Spinat","1 Zwiebel","250 g Risottoreis","1 l Gemüsebrühe","Parmesan"],
+    schritte:["Zwiebel andünsten, Reis zugeben und glasig anrösten.","Nach und nach Brühe angießen und einkochen lassen, bis der Reis cremig ist.","Spinat waschen, grob schneiden und in den letzten Minuten unterrühren, bis er zusammenfällt.","Parmesan einrühren und abschmecken."]},
+];
+
+// ---------- Logik ----------
+const today = new Date();
+const currentMonth = today.getMonth() + 1;
+let selectedMonth = currentMonth;
+
+function isoWeekNumber(d) {
+  const date = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const dayNum = date.getUTCDay() || 7;
+  date.setUTCDate(date.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(date.getUTCFullYear(), 0, 1));
+  return Math.ceil((((date - yearStart) / 86400000) + 1) / 7);
+}
+
+function itemsForMonth(m) {
+  return PRODUCE.filter(p => p.months.includes(m));
+}
+
+function renderHeader() {
+  document.getElementById("monthTitle").textContent = MONTH_NAMES[selectedMonth - 1];
+  document.getElementById("monthSub").textContent = selectedMonth === currentMonth
+    ? "Heute, " + today.toLocaleDateString('de-DE', { day:'numeric', month:'long' })
+    : "Vorschau · aktueller Monat ist " + MONTH_NAMES[currentMonth - 1];
+  document.getElementById("gridTitle").textContent =
+    (selectedMonth === currentMonth ? "Diesen Monat" : "Im " + MONTH_NAMES[selectedMonth - 1]) + " Saison";
+}
+
+function renderWheel() {
+  const wheel = document.getElementById("wheel");
+  document.querySelectorAll(".month-dot").forEach(el => el.remove());
+  const radius = 100;
+  for (let i = 0; i < 12; i++) {
+    const monthNum = i + 1;
+    const angle = (i / 12) * 2 * Math.PI - Math.PI / 2;
+    const x = 120 + radius * Math.cos(angle);
+    const y = 120 + radius * Math.sin(angle);
+    const btn = document.createElement("button");
+    btn.className = "month-dot";
+    if (monthNum === currentMonth) btn.classList.add("current");
+    if (monthNum === selectedMonth) btn.classList.add("selected");
+    btn.style.left = x + "px";
+    btn.style.top = y + "px";
+    btn.textContent = MONTH_ABBR[i];
+    btn.setAttribute("aria-label", MONTH_NAMES[i]);
+    btn.addEventListener("click", () => {
+      selectedMonth = monthNum;
+      renderAll();
+    });
+    wheel.appendChild(btn);
+  }
+  document.getElementById("wheelCount").textContent = itemsForMonth(selectedMonth).length;
+}
+
+function renderGrid() {
+  const grid = document.getElementById("grid");
+  const items = itemsForMonth(selectedMonth);
+  grid.innerHTML = "";
+  document.getElementById("emptyNote").style.display = items.length ? "none" : "block";
+  items.forEach(item => {
+    const card = document.createElement("button");
+    card.className = "card";
+    card.innerHTML = `
+      <div class="emoji">${item.emoji}</div>
+      <div class="name">${item.name}</div>
+      <div class="badge ${item.cat}">${catLabel(item.cat)}</div>
+    `;
+    card.addEventListener("click", () => openModal(item));
+    grid.appendChild(card);
+  });
+}
+
+function catLabel(cat) {
+  return { gemuese:"Gemüse", obst:"Obst", kraeuter:"Kräuter", nuss:"Nuss" }[cat] || cat;
+}
+
+function openModal(item) {
+  const sheet = document.getElementById("modalSheet");
+  const bar = Array.from({length:12}, (_, i) => {
+    const on = item.months.includes(i + 1) ? "on" : "";
+    return `<div class="seg ${on}"></div>`;
+  }).join("");
+  sheet.innerHTML = `
+    <div class="modal-grip"></div>
+    <button class="modal-close" id="modalCloseBtn" aria-label="Schließen">✕</button>
+    <div class="modal-head">
+      <div class="emoji">${item.emoji}</div>
+      <div>
+        <div class="name">${item.name}</div>
+        <div class="badge ${item.cat}">${catLabel(item.cat)}</div>
+      </div>
+    </div>
+    <div class="season-bar">${bar}</div>
+    <div class="season-labels"><span>Jan</span><span>Apr</span><span>Jul</span><span>Okt</span><span>Dez</span></div>
+    <div class="modal-desc">${item.desc}</div>
+    <div class="nutrient-list">
+      ${item.nutrients.map(n => `
+        <div class="nutrient">
+          <div class="n-name">${n.n}</div>
+          <div class="n-desc">${n.d}</div>
+        </div>`).join("")}
+    </div>
+  `;
+  document.getElementById("modalBackdrop").classList.add("open");
+  document.getElementById("modalCloseBtn").addEventListener("click", closeModal);
+}
+
+function closeModal() {
+  document.getElementById("modalBackdrop").classList.remove("open");
+}
+
+document.getElementById("modalBackdrop").addEventListener("click", (e) => {
+  if (e.target.id === "modalBackdrop") closeModal();
+});
+
+function renderRecipe() {
+  const week = isoWeekNumber(today);
+  const inSeasonNow = itemsForMonth(currentMonth).map(p => p.name);
+  let candidates = RECIPES.filter(r => r.months.includes(currentMonth));
+  if (candidates.length === 0) candidates = RECIPES;
+  const recipe = candidates[week % candidates.length];
+
+  const card = document.getElementById("recipeCard");
+  card.innerHTML = `
+    <div class="eyebrow">Kalenderwoche ${week}</div>
+    <div class="recipe-title">${recipe.name}</div>
+    <div class="recipe-desc">${recipe.desc}</div>
+    <div class="chip-row">
+      ${recipe.ingredients.map(i => `<span class="chip">${i}</span>`).join("")}
+    </div>
+    <button class="recipe-toggle" id="recipeToggleBtn">Rezept anzeigen</button>
+    <div class="recipe-detail" id="recipeDetail">
+      <h4>Zutaten</h4>
+      <ul>${recipe.zutaten.map(z => `<li>${z}</li>`).join("")}</ul>
+      <h4>Zubereitung</h4>
+      <ol>${recipe.schritte.map(s => `<li>${s}</li>`).join("")}</ol>
+    </div>
+  `;
+  document.getElementById("recipeToggleBtn").addEventListener("click", () => {
+    const detail = document.getElementById("recipeDetail");
+    const btn = document.getElementById("recipeToggleBtn");
+    const open = detail.classList.toggle("open");
+    btn.textContent = open ? "Rezept ausblenden" : "Rezept anzeigen";
+  });
+}
+
+function renderAll() {
+  renderHeader();
+  renderWheel();
+  renderGrid();
+}
+
+renderAll();
+renderRecipe();
+</script>
+
+</body>
+</html>
